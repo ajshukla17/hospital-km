@@ -25,8 +25,9 @@ export interface HospitalNotification {
   createdAt: string;
 }
 
-const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-const BACKEND_URL = rawApiUrl.trim().replace(/\/+$/, '').replace(/\/api\/v1$/, '');
+const isProd = process.env.NODE_ENV === 'production';
+const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || (isProd ? '' : 'http://localhost:5000');
+const BACKEND_URL = rawApiUrl ? rawApiUrl.trim().replace(/\/+$/, '').replace(/\/api\/v1$/, '') : '';
 
 export default function Header() {
   const router = useRouter();
@@ -78,7 +79,7 @@ export default function Header() {
   // 3. Socket.IO Real-time updates
   useEffect(() => {
     const { accessToken } = getStoredTokens();
-    if (!accessToken) return;
+    if (!accessToken || !BACKEND_URL) return;
 
     try {
       const socket = io(BACKEND_URL, {
