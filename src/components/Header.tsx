@@ -25,9 +25,8 @@ export interface HospitalNotification {
   createdAt: string;
 }
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL
-  ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/v1\/?$/, '')
-  : 'http://localhost:5000';
+const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const BACKEND_URL = rawApiUrl.trim().replace(/\/+$/, '').replace(/\/api\/v1$/, '');
 
 export default function Header() {
   const router = useRouter();

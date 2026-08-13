@@ -1,4 +1,22 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const getApiBase = (): string => {
+  const raw = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+  const clean = raw.trim().replace(/\/+$/, '');
+  return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
+};
+
+export const API_BASE = getApiBase();
+
+/**
+ * Builds a clean, single-slash normalized URL pointing to the /api/v1 backend endpoint.
+ * Prevents double slashes (//) and ensures /api/v1 prefix is always present exactly once.
+ */
+export function buildApiUrl(endpoint: string): string {
+  if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) {
+    return endpoint;
+  }
+  const cleanEndpoint = endpoint.trim().replace(/^\/+/, '');
+  return `${API_BASE}/${cleanEndpoint}`;
+}
 
 export function getStoredTokens() {
   if (typeof window === 'undefined') return { accessToken: null, refreshToken: null };
@@ -35,17 +53,17 @@ export async function fetchApi<T = any>(
     headers['Authorization'] = `Bearer ${accessToken}`;
   }
 
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const url = buildApiUrl(endpoint);
 
   try {
     const res = await fetch(url, { ...options, headers });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
 
     if (!res.ok) {
       return {
         success: false,
-        message: json.message || json.error || 'API request failed',
-        error: json.message || json.error,
+        message: json.message || json.error || `API request failed (${res.status})`,
+        error: json.message || json.error || `HTTP ${res.status}`,
       };
     }
 
@@ -69,7 +87,7 @@ export async function uploadFileApi<T = any>(
   docType: string
 ): Promise<{ success: boolean; data?: T; message?: string; error?: string }> {
   const { accessToken } = getStoredTokens();
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const url = buildApiUrl(endpoint);
 
   const formData = new FormData();
   formData.append('file', file);
@@ -86,13 +104,13 @@ export async function uploadFileApi<T = any>(
       headers,
       body: formData,
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
 
     if (!res.ok) {
       return {
         success: false,
-        message: json.message || json.error || 'Upload failed',
-        error: json.message || json.error,
+        message: json.message || json.error || `Upload failed (${res.status})`,
+        error: json.message || json.error || `HTTP ${res.status}`,
       };
     }
 
